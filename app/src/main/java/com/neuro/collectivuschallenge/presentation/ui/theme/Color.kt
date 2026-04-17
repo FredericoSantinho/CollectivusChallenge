@@ -1,4 +1,4 @@
-package com.neuro.collectivuschallenge.ui.theme
+package com.neuro.collectivuschallenge.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
