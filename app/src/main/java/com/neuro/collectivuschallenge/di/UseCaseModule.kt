@@ -2,8 +2,8 @@ package com.neuro.collectivuschallenge.di
 
 import com.neuro.collectivuschallenge.domain.usecase.GetCardDetailUseCase
 import com.neuro.collectivuschallenge.domain.usecase.GetCardDetailUseCaseImpl
-import com.neuro.collectivuschallenge.domain.usecase.GetCardUseCaseImpl
 import com.neuro.collectivuschallenge.domain.usecase.GetCardsUseCase
+import com.neuro.collectivuschallenge.domain.usecase.GetCardsUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -15,7 +15,7 @@ import javax.inject.Singleton
 abstract class UseCaseModule {
     @Binds
     @Singleton
-    abstract fun bindGetCardsUseCase(getCardUseCaseImpl: GetCardUseCaseImpl): GetCardsUseCase
+    abstract fun bindGetCardsUseCase(getCardUseCaseImpl: GetCardsUseCaseImpl): GetCardsUseCase
 
     @Binds
     @Singleton

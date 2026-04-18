@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -22,15 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.paging.LoadState
-import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.collectAsLazyPagingItems
-import com.neuro.collectivuschallenge.presentation.model.CardBriefListItemUiModel
+import com.neuro.collectivuschallenge.R
 import com.neuro.collectivuschallenge.presentation.screens.card.list.components.CardListItem
 import com.neuro.collectivuschallenge.presentation.screens.card.list.components.CardListSearchBar
-import com.neuro.collectivuschallenge.presentation.screens.card.list.ui.CardListUiState
 import com.neuro.collectivuschallenge.presentation.ui.theme.CollectivusChallengeTheme
 
 @Composable
@@ -39,7 +37,6 @@ fun CardListScreen(
     viewModel: CardListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val lazyPagingItems = viewModel.pagedCards.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -53,7 +50,7 @@ fun CardListScreen(
                     Unit
                 }
 
-                is CardListUiEvent.NavigateToCardDetail -> {
+                is CardListUiEvent.NavigateToCardDetails -> {
                     onCardClick(event.cardId)
                 }
             }
@@ -76,7 +73,7 @@ fun CardListScreen(
         ) { innerPadding ->
             CardListContent(
                 uiState = uiState,
-                lazyPagingItems = lazyPagingItems,
+                onRefresh = viewModel::refresh,
                 onCardClick = viewModel::onCardClicked,
                 modifier = Modifier.padding(innerPadding),
             )
@@ -88,15 +85,12 @@ fun CardListScreen(
 @Composable
 private fun CardListContent(
     uiState: CardListUiState,
-    lazyPagingItems: LazyPagingItems<CardBriefListItemUiModel>,
+    onRefresh: () -> Unit,
     onCardClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val refreshState = lazyPagingItems.loadState.refresh
-    val appendState = lazyPagingItems.loadState.append
-
     when {
-        refreshState is LoadState.Loading && lazyPagingItems.itemCount == 0 -> {
+        uiState.isLoading && !uiState.hasFinishedInitialLoad -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
@@ -105,26 +99,26 @@ private fun CardListContent(
             }
         }
 
-        refreshState is LoadState.Error && lazyPagingItems.itemCount == 0 -> {
+        uiState.errorMessage != null && uiState.cards.isEmpty() && uiState.hasFinishedInitialLoad -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = refreshState.error.message ?: "Failed to load cards")
+                Text(text = uiState.errorMessage)
             }
         }
 
         else -> {
             PullToRefreshBox(
-                isRefreshing = refreshState is LoadState.Loading,
-                onRefresh = { lazyPagingItems.refresh() },
+                isRefreshing = uiState.isLoading && uiState.hasFinishedInitialLoad,
+                onRefresh = onRefresh,
                 modifier = modifier.fillMaxSize(),
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = CollectivusChallengeTheme.dimens.paddingS),
                 ) {
-                    if (lazyPagingItems.itemCount == 0) {
+                    if (uiState.cards.isEmpty() && !uiState.isLoading && uiState.errorMessage == null && uiState.hasFinishedInitialLoad) {
                         item {
                             Box(
                                 modifier =
@@ -133,16 +127,14 @@ private fun CardListContent(
                                         .padding(top = CollectivusChallengeTheme.dimens.paddingXL),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(text = "No cards available")
+                                Text(text = stringResource(R.string.no_cards_available))
                             }
                         }
                     } else {
                         items(
-                            count = lazyPagingItems.itemCount,
-                            key = { index -> lazyPagingItems[index]?.id ?: index },
-                        ) { index ->
-                            val card = lazyPagingItems[index] ?: return@items
-
+                            items = uiState.cards,
+                            key = { card -> card.id },
+                        ) { card ->
                             CardListItem(
                                 card = card,
                                 modifier =
@@ -150,40 +142,7 @@ private fun CardListContent(
                                         .fillMaxWidth()
                                         .clickable { onCardClick(card.id) },
                             )
-
                             HorizontalDivider()
-                        }
-
-                        if (appendState is LoadState.Loading) {
-                            item {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(CollectivusChallengeTheme.dimens.paddingM),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator()
-                                }
-                            }
-                        }
-
-                        if (appendState is LoadState.Error) {
-                            item {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(CollectivusChallengeTheme.dimens.paddingM),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text =
-                                            appendState.error.message
-                                                ?: "Failed to load more cards",
-                                    )
-                                }
-                            }
                         }
                     }
                 }

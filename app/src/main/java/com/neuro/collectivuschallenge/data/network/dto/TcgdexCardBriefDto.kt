@@ -1,4 +1,4 @@
-package com.neuro.collectivuschallenge.data.model.dto
+package com.neuro.collectivuschallenge.data.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

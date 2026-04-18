@@ -8,16 +8,16 @@ import com.neuro.collectivuschallenge.presentation.mapper.util.ImageQuality
 import com.neuro.collectivuschallenge.presentation.mapper.util.buildImageUrl
 import com.neuro.collectivuschallenge.presentation.model.CardAttackUiModel
 import com.neuro.collectivuschallenge.presentation.model.CardAttributeUiModel
-import com.neuro.collectivuschallenge.presentation.model.CardBriefListItemUiModel
+import com.neuro.collectivuschallenge.presentation.model.CardBriefUiModel
 import com.neuro.collectivuschallenge.presentation.model.CardDetailUiModel
 import com.neuro.collectivuschallenge.presentation.util.toRelativeTime
 
-fun CardBrief.toPresentation(): CardBriefListItemUiModel =
-    CardBriefListItemUiModel(
+fun CardBrief.toPresentation(): CardBriefUiModel =
+    CardBriefUiModel(
         id = id,
         localId = localId,
         name = name,
-        imageUrl = buildImageUrl(image, ImageQuality.LOW),
+        imageUrl = buildImageUrl(imageUrl, ImageQuality.LOW),
     )
 
 fun CardDetail.toPresentation(): CardDetailUiModel =
@@ -25,7 +25,7 @@ fun CardDetail.toPresentation(): CardDetailUiModel =
         id = id,
         localId = localId,
         name = name,
-        imageUrl = buildImageUrl(image, ImageQuality.HIGH),
+        imageUrl = buildImageUrl(imageUrl, ImageQuality.HIGH),
         category = category,
         rarity = rarity,
         illustrator = illustrator,

@@ -2,13 +2,14 @@ package com.neuro.collectivuschallenge.domain.repository
 
 import com.neuro.collectivuschallenge.domain.model.CardBrief
 import com.neuro.collectivuschallenge.domain.model.CardDetail
+import kotlinx.coroutines.flow.Flow
 
 interface CardsRepository {
-    suspend fun getCards(
-        name: String? = null,
-        page: Int? = null,
-        itemsPerPage: Int? = null,
-    ): List<CardBrief>
+    fun observeCards(name: String? = null): Flow<List<CardBrief>>
 
-    suspend fun getCardById(id: String): CardDetail
+    suspend fun refreshCards()
+
+    fun observeCardDetail(id: String): Flow<CardDetail?>
+
+    suspend fun refreshCardDetail(id: String)
 }

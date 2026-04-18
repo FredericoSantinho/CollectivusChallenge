@@ -19,18 +19,19 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.neuro.collectivuschallenge.presentation.model.CardBriefListItemUiModel
+import com.neuro.collectivuschallenge.presentation.model.CardBriefUiModel
+import com.neuro.collectivuschallenge.presentation.ui.theme.CollectivusChallengeTheme
 
 @Composable
 fun CardListItem(
-    card: CardBriefListItemUiModel,
+    card: CardBriefUiModel,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(CollectivusChallengeTheme.dimens.paddingM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -39,13 +40,13 @@ fun CardListItem(
             modifier =
                 Modifier
                     .size(width = 72.dp, height = 100.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(CollectivusChallengeTheme.dimens.radiusS)),
             contentScale = ContentScale.Crop,
             placeholder = ColorPainter(Color.LightGray),
             error = ColorPainter(Color.LightGray),
         )
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(CollectivusChallengeTheme.dimens.paddingM))
 
         Column {
             Text(text = card.name, style = MaterialTheme.typography.bodyLarge)

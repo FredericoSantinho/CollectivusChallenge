@@ -1,7 +1,7 @@
 package com.neuro.collectivuschallenge.data.network.api
 
-import com.neuro.collectivuschallenge.data.model.dto.TcgdexCardBriefDto
-import com.neuro.collectivuschallenge.data.model.dto.TcgdexCardDto
+import com.neuro.collectivuschallenge.data.network.dto.TcgdexCardBriefDto
+import com.neuro.collectivuschallenge.data.network.dto.TcgdexCardDto
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query

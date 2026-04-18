@@ -2,16 +2,23 @@ package com.neuro.collectivuschallenge.domain.usecase
 
 import com.neuro.collectivuschallenge.domain.model.CardDetail
 import com.neuro.collectivuschallenge.domain.repository.CardsRepository
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 interface GetCardDetailUseCase {
-    suspend fun execute(cardId: String): CardDetail
+    fun execute(cardId: String): Flow<CardDetail?>
+
+    suspend fun refresh(cardId: String)
 }
 
 class GetCardDetailUseCaseImpl
     @Inject
     constructor(
-        private val cardsRepository: CardsRepository,
+        private val repository: CardsRepository,
     ) : GetCardDetailUseCase {
-        override suspend fun execute(cardId: String): CardDetail = cardsRepository.getCardById(cardId)
+        override fun execute(cardId: String): Flow<CardDetail?> = repository.observeCardDetail(cardId)
+
+        override suspend fun refresh(cardId: String) {
+            repository.refreshCardDetail(cardId)
+        }
     }

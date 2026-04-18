@@ -22,7 +22,6 @@ fun AppNavHost() {
         navController = navController,
         startDestination = AppDestination.CardList.route,
     ) {
-        // 📄 LIST
         composable(AppDestination.CardList.route) {
             CardListScreen(
                 onCardClick = { cardId ->
@@ -31,7 +30,6 @@ fun AppNavHost() {
             )
         }
 
-        // 📄 DETAIL
         composable(
             route = AppDestination.CardDetail.route,
             arguments =

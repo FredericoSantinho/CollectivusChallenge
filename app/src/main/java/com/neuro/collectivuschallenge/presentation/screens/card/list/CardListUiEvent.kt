@@ -7,7 +7,7 @@ sealed interface CardListUiEvent {
         val message: String,
     ) : CardListUiEvent
 
-    data class NavigateToCardDetail(
+    data class NavigateToCardDetails(
         val cardId: String,
     ) : CardListUiEvent
 }

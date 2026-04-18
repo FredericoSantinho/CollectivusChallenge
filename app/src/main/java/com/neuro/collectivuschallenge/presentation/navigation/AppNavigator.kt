@@ -14,12 +14,4 @@ class AppNavigator(
     fun navigateBack() {
         navController.popBackStack()
     }
-
-    fun navigateToList(clearBackStack: Boolean = false) {
-        navController.navigate(AppDestination.CardList.route) {
-            if (clearBackStack) {
-                popUpTo(0)
-            }
-        }
-    }
 }

@@ -2,28 +2,31 @@ package com.neuro.collectivuschallenge.domain.usecase
 
 import com.neuro.collectivuschallenge.domain.model.CardBrief
 import com.neuro.collectivuschallenge.domain.repository.CardsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 interface GetCardsUseCase {
-    suspend fun execute(
-        name: String? = null,
-        page: Int? = null,
-        itemsPerPage: Int? = null,
-    ): List<CardBrief>
+    fun execute(name: String? = null): Flow<List<CardBrief>>
+
+    suspend fun refresh()
 }
 
-class GetCardUseCaseImpl
+class GetCardsUseCaseImpl
     @Inject
     constructor(
         private val repository: CardsRepository,
     ) : GetCardsUseCase {
-        override suspend fun execute(
-            name: String?,
-            page: Int?,
-            itemsPerPage: Int?,
-        ): List<CardBrief> =
+        override fun execute(name: String?): Flow<List<CardBrief>> =
             repository
-                .getCards(name, page, itemsPerPage)
-                .filter { it.name != "Unown" }
-                .distinctBy { it.id }
+                .observeCards(name)
+                .map { cards ->
+                    cards
+                        .filter { it.name != "Unown" }
+                        .distinctBy { it.id }
+                }
+
+        override suspend fun refresh() {
+            repository.refreshCards()
+        }
     }

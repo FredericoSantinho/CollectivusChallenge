@@ -6,7 +6,7 @@ data class CardDetail(
     val id: String,
     val localId: String,
     val name: String,
-    val image: String?,
+    val imageUrl: String?,
     val category: String,
     val rarity: String?,
     val illustrator: String?,

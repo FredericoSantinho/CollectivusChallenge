@@ -1,5 +1,6 @@
 package com.neuro.collectivuschallenge.presentation.screens.card.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,27 +24,37 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.neuro.collectivuschallenge.R
 import com.neuro.collectivuschallenge.presentation.model.CardAttackUiModel
 import com.neuro.collectivuschallenge.presentation.model.CardAttributeUiModel
 import com.neuro.collectivuschallenge.presentation.model.CardDetailUiModel
+import com.neuro.collectivuschallenge.presentation.screens.card.detail.uievent.CardDetailUiEvent
 import com.neuro.collectivuschallenge.presentation.ui.theme.CollectivusChallengeTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,24 +64,48 @@ fun CardDetailScreen(
     viewModel: CardDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val errorMessage = uiState.errorMessage
-    val card = uiState.card
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var isLeavingScreen by remember { mutableStateOf(false) }
+
+    fun handleBackOnce() {
+        if (isLeavingScreen) return
+        isLeavingScreen = true
+        onBackClick()
+    }
+
+    BackHandler(enabled = !isLeavingScreen) {
+        handleBackOnce()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.uiEvent.collect { event ->
+            when (event) {
+                CardDetailUiEvent.NavigateBack -> handleBackOnce()
+                is CardDetailUiEvent.ShowSnackbar -> snackbarHostState.showSnackbar(event.message)
+            }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = uiState.card?.name ?: "Card details",
+                        text = uiState.card?.name ?: stringResource(R.string.card_details),
                         maxLines = 1,
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(
+                        enabled = !isLeavingScreen,
+                        onClick = viewModel::onBackClicked,
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back",
+                            contentDescription = stringResource(R.string.content_description_go_back),
                         )
                     }
                 },
@@ -81,8 +116,11 @@ fun CardDetailScreen(
             )
         },
     ) { innerPadding ->
+        val errorMessage = uiState.errorMessage
+        val card = uiState.card
+
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && card == null && !uiState.hasFinishedInitialLoad -> {
                 Box(
                     modifier =
                         Modifier
@@ -94,7 +132,7 @@ fun CardDetailScreen(
                 }
             }
 
-            errorMessage != null -> {
+            errorMessage != null && card == null -> {
                 ErrorContent(
                     message = errorMessage,
                     onRetryClick = viewModel::retry,
@@ -106,10 +144,26 @@ fun CardDetailScreen(
             }
 
             card != null -> {
-                CardDetailContent(
-                    card = card,
-                    modifier = Modifier.padding(innerPadding),
-                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                ) {
+                    CardDetailContent(
+                        card = card,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+
+                    if (uiState.isLoading) {
+                        LinearProgressIndicator(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter),
+                        )
+                    }
+                }
             }
         }
     }
@@ -134,7 +188,7 @@ private fun ErrorContent(
                 style = MaterialTheme.typography.bodyLarge,
             )
             TextButton(onClick = onRetryClick) {
-                Text("Try again")
+                Text(stringResource(R.string.try_again))
             }
         }
     }
@@ -162,10 +216,10 @@ private fun CardDetailContent(
             QuickInfoSection(card = card)
         }
 
-        if (!card.types.isEmpty()) {
+        if (card.types.isNotEmpty()) {
             item {
                 SimpleSection(
-                    title = "Types",
+                    title = stringResource(R.string.types),
                     content = {
                         ChipsRow(values = card.types)
                     },
@@ -176,7 +230,7 @@ private fun CardDetailContent(
         if (!card.description.isNullOrBlank()) {
             item {
                 SimpleSection(
-                    title = "Description",
+                    title = stringResource(R.string.description),
                     content = {
                         Text(
                             text = card.description,
@@ -189,7 +243,7 @@ private fun CardDetailContent(
 
         if (card.attacks.isNotEmpty()) {
             item {
-                SectionTitle("Attacks")
+                SectionTitle(stringResource(R.string.attacks))
             }
 
             items(card.attacks) { attack ->
@@ -200,7 +254,7 @@ private fun CardDetailContent(
         if (card.weaknesses.isNotEmpty()) {
             item {
                 SimpleSection(
-                    title = "Weaknesses",
+                    title = stringResource(R.string.weaknesses),
                     content = {
                         Column(verticalArrangement = Arrangement.spacedBy(CollectivusChallengeTheme.dimens.paddingS)) {
                             card.weaknesses.forEach { weakness ->
@@ -269,7 +323,8 @@ private fun CardHero(card: CardDetailUiModel) {
                 ) {
                     CardInfoChip(card.category)
                     card.rarity?.takeIf { it.isNotBlank() }?.let { CardInfoChip(it) }
-                    card.hp?.takeIf { it.isNotBlank() }?.let { CardInfoChip("HP $it") }
+                    card.hp?.takeIf { it.isNotBlank() }
+                        ?.let { CardInfoChip(stringResource(R.string.card_hp, it)) }
                     card.stage?.takeIf { it.isNotBlank() }?.let { CardInfoChip(it) }
                 }
             }
@@ -280,22 +335,48 @@ private fun CardHero(card: CardDetailUiModel) {
 @Composable
 private fun QuickInfoSection(card: CardDetailUiModel) {
     SimpleSection(
-        title = "Card info",
+        title = stringResource(R.string.card_info_title),
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(CollectivusChallengeTheme.dimens.paddingS)) {
-                DetailLine(label = "Set", value = card.setName)
-                DetailLine(label = "Set ID", value = card.setId)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    CollectivusChallengeTheme.dimens.paddingS
+                )
+            ) {
+                DetailLine(
+                    label = stringResource(R.string.card_info_set),
+                    value = card.setName
+                )
+                DetailLine(
+                    label = stringResource(R.string.card_info_set_id),
+                    value = card.setId
+                )
+
                 card.illustrator?.takeIf { it.isNotBlank() }?.let {
-                    DetailLine(label = "Illustrator", value = it)
+                    DetailLine(
+                        label = stringResource(R.string.card_info_illustrator),
+                        value = it
+                    )
                 }
+
                 card.evolveFrom?.takeIf { it.isNotBlank() }?.let {
-                    DetailLine(label = "Evolves from", value = it)
+                    DetailLine(
+                        label = stringResource(R.string.card_info_evolves_from),
+                        value = it
+                    )
                 }
+
                 card.retreat?.takeIf { it.isNotBlank() }?.let {
-                    DetailLine(label = "Retreat", value = it)
+                    DetailLine(
+                        label = stringResource(R.string.card_info_retreat),
+                        value = it
+                    )
                 }
+
                 card.regulationMark?.takeIf { it.isNotBlank() }?.let {
-                    DetailLine(label = "Regulation mark", value = it)
+                    DetailLine(
+                        label = stringResource(R.string.card_info_regulation_mark),
+                        value = it
+                    )
                 }
             }
         },
@@ -305,11 +386,11 @@ private fun QuickInfoSection(card: CardDetailUiModel) {
 @Composable
 private fun MetadataSection(card: CardDetailUiModel) {
     SimpleSection(
-        title = "Metadata",
+        title = stringResource(R.string.metadata),
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(CollectivusChallengeTheme.dimens.paddingM)) {
-                DetailLine(label = "Card ID", value = card.id)
-                DetailLine(label = "Updated", value = card.updated)
+                DetailLine(label = stringResource(R.string.card_id), value = card.id)
+                DetailLine(label = stringResource(R.string.updated), value = card.updated)
             }
         },
     )
@@ -343,7 +424,7 @@ private fun AttackCard(attack: CardAttackUiModel) {
             }
 
             attack.damageText?.takeIf { it.isNotBlank() }?.let {
-                DetailLine(label = "Damage", value = it)
+                DetailLine(label = stringResource(R.string.damage), value = it)
             }
 
             attack.effect?.takeIf { it.isNotBlank() }?.let {
